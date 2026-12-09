@@ -1,5 +1,5 @@
 name: "Hemmingway LLM Benchmark"
-description: "Benchmark TTFT, streaming latency, and tokens/sec (p50/p95) for any OpenAI-compatible LLM endpoint and publish a Markdown table to Job Summary."
+description: "Benchmark TTFT, streaming latency & tokens/sec (p50/p95) for OpenAI-compatible LLM APIs in GitHub Actions."
 author: "Hemmingway AI"
 branding:
   icon: "zap"
