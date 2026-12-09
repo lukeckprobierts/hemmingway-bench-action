@@ -1,0 +1,51 @@
+name: "Hemmingway LLM Benchmark"
+description: "Benchmark TTFT, streaming latency, and tokens/sec (p50/p95) for any OpenAI-compatible LLM endpoint and publish a Markdown table to Job Summary."
+author: "Hemmingway AI"
+branding:
+  icon: "zap"
+  color: "gray-dark"
+
+inputs:
+  base-url:
+    description: "OpenAI-compatible base URL (e.g. https://cloud.hemmingway.io/v1)"
+    required: false
+    default: "https://cloud.hemmingway.io/v1"
+  api-key:
+    description: "Bearer API key for the inference endpoint"
+    required: true
+  model:
+    description: "Model ID to benchmark (e.g. qwen4-35b, hemmingway-1.5)"
+    required: false
+    default: "qwen4-35b"
+  prompt:
+    description: "Prompt sent for each streaming benchmark run"
+    required: false
+    default: "Write a concise 120-word overview of event-driven architecture."
+  runs:
+    description: "Number of measured streaming requests to execute"
+    required: false
+    default: "3"
+  max-tokens:
+    description: "Max completion tokens per request"
+    required: false
+    default: "256"
+
+outputs:
+  ttft-p50-ms:
+    description: "Median Time To First Token (ms)"
+  ttft-p95-ms:
+    description: "p95 Time To First Token (ms)"
+  tps-p50:
+    description: "Median generation throughput (tokens/sec)"
+  tps-p95:
+    description: "p95 generation throughput (tokens/sec)"
+  total-p50-ms:
+    description: "Median total request latency (ms)"
+  summary-markdown:
+    description: "Markdown summary table"
+  json-report:
+    description: "Full JSON benchmark report"
+
+runs:
+  using: "node20"
+  main: "src/index.mjs"

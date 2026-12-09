@@ -1,0 +1,27 @@
+{
+  "name": "hemmingway-bench-action",
+  "version": "1.0.0",
+  "description": "GitHub Action for benchmarking OpenAI-compatible LLM inference endpoints (TTFT, latency, tok/s) with Job Summary reports.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lukeckprobierts/hemmingway-bench-action.git"
+  },
+  "keywords": [
+    "github-action",
+    "llm",
+    "benchmark",
+    "ttft",
+    "tokens-per-second",
+    "openai-compatible",
+    "hemmingway"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
