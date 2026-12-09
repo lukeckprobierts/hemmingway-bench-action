@@ -4,7 +4,7 @@ import http from 'node:http';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { runAction, formatMarkdownSummary, percentile } from '../src/index.mjs';
+import { runAction, formatMarkdownSummary, percentile, isHemmingwayHost } from '../src/index.mjs';
 
 function startMockSseServer() {
   const server = http.createServer((req, res) => {
@@ -122,4 +122,78 @@ test('formatMarkdownSummary renders expected Markdown table columns', () => {
   });
   assert.match(md, /1500/);
   assert.match(md, /3\/3 succeeded/);
+});
+
+test('isHemmingwayHost allows only https hemmingway.io hosts', () => {
+  assert.equal(isHemmingwayHost('https://cloud.hemmingway.io/v1'), true);
+  assert.equal(isHemmingwayHost('https://hemmingway.io/v1'), true);
+  assert.equal(isHemmingwayHost('http://cloud.hemmingway.io/v1'), false);
+  assert.equal(isHemmingwayHost('https://evil-hemmingway.io/v1'), false);
+  assert.equal(isHemmingwayHost('https://api.openai.com/v1'), false);
+});
+
+test('runAction blocks cross-host env API key fallback and ignores OPENAI_API_KEY', async () => {
+  const mock = await startMockSseServer();
+  try {
+    await assert.rejects(
+      () =>
+        runAction({
+          env: {
+            INPUT_BASE_URL: mock.baseUrl,
+            HEMMINGWAY_API_KEY: 'hwc_live_ci',
+            OPENAI_API_KEY: 'sk-should-never-be-used',
+          },
+        }),
+      /non-Hemmingway base-url/
+    );
+
+    await assert.rejects(
+      () =>
+        runAction({
+          env: {
+            INPUT_BASE_URL: 'https://cloud.hemmingway.io/v1',
+            OPENAI_API_KEY: 'sk-should-never-be-used',
+          },
+        }),
+      /Missing required input "api-key"/
+    );
+  } finally {
+    await mock.close();
+  }
+});
+
+test('runAction allows HEMMINGWAY_API_KEY fallback only on https hemmingway.io hosts', async () => {
+  let capturedAuth = '';
+  let capturedUrl = '';
+  const fakeFetch = async (url, init) => {
+    capturedUrl = url;
+    capturedAuth = init?.headers?.Authorization || '';
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          new TextEncoder().encode(
+            'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n' +
+              'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"completion_tokens":1}}\n\n' +
+              'data: [DONE]\n\n'
+          )
+        );
+        controller.close();
+      },
+    });
+    return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  };
+
+  const { report } = await runAction({
+    env: {
+      INPUT_BASE_URL: 'https://cloud.hemmingway.io/v1',
+      HEMMINGWAY_API_KEY: 'hwc_scoped_key',
+      OPENAI_API_KEY: 'sk-ignored',
+      INPUT_RUNS: '1',
+    },
+    fetchImpl: fakeFetch,
+  });
+
+  assert.equal(report.succeeded, 1);
+  assert.equal(capturedUrl, 'https://cloud.hemmingway.io/v1/chat/completions');
+  assert.equal(capturedAuth, 'Bearer hwc_scoped_key');
 });

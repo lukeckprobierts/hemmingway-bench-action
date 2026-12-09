@@ -6,6 +6,17 @@ export const DEFAULT_BASE_URL = 'https://cloud.hemmingway.io/v1';
 export const DEFAULT_MODEL = 'qwen4-35b';
 export const DEFAULT_PROMPT = 'Write a concise 120-word overview of event-driven architecture.';
 
+export function isHemmingwayHost(baseUrl) {
+  try {
+    const parsed = new URL(baseUrl);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === 'hemmingway.io' || host.endsWith('.hemmingway.io');
+  } catch {
+    return false;
+  }
+}
+
 export async function parseSseStream(stream, onEvent) {
   const reader = stream.getReader();
   const decoder = new TextDecoder();
@@ -218,14 +229,19 @@ function writeOutput(filePath, key, value) {
 
 export async function runAction({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
   const baseUrl = getInput(env, 'base-url', DEFAULT_BASE_URL);
-  const apiKey = getInput(env, 'api-key', env.HEMMINGWAY_API_KEY || '');
+  const explicitApiKey = getInput(env, 'api-key', '');
+  const apiKey = explicitApiKey || (isHemmingwayHost(baseUrl) ? env.HEMMINGWAY_API_KEY || '' : '');
   const model = getInput(env, 'model', DEFAULT_MODEL);
   const prompt = getInput(env, 'prompt', DEFAULT_PROMPT);
   const runs = Math.max(1, Number.parseInt(getInput(env, 'runs', '3'), 10) || 3);
   const maxTokens = Math.max(1, Number.parseInt(getInput(env, 'max-tokens', '256'), 10) || 256);
 
   if (!apiKey) {
-    throw new Error('Missing required input "api-key" (or HEMMINGWAY_API_KEY env var).');
+    throw new Error(
+      isHemmingwayHost(baseUrl)
+        ? 'Missing required input "api-key" (or HEMMINGWAY_API_KEY env var for hemmingway.io endpoints).'
+        : 'Missing required input "api-key" for non-Hemmingway base-url (env fallbacks are host-scoped).'
+    );
   }
 
   const report = await runBenchmark({ baseUrl, apiKey, model, prompt, runs, maxTokens, fetchImpl });
