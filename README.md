@@ -1,5 +1,8 @@
 # Hemmingway LLM Benchmark Action
 
+[![Qwen4 35B Speed](https://cloud.hemmingway.io/benchmarks/badges/qwen4-35b-speed.svg)](https://cloud.hemmingway.io/benchmarks/)
+[![Zero Data Retention](https://cloud.hemmingway.io/benchmarks/badges/cloud-zdr.svg)](https://cloud.hemmingway.io/)
+
 Benchmark **Time To First Token (TTFT)**, **tokens/sec (tok/s)**, and **end-to-end streaming latency** (min / p50 / p95 / max / mean) for any OpenAI-compatible inference endpoint directly in GitHub Actions, and publish a clean Markdown table to your **GitHub Actions Job Summary**.
 
 Works out of the box with:
