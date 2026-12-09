@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Benchmark Hemmingway Cloud (qwen4-35b)
-        uses: lukeckprobierts/hemmingway-bench-action@v1.0.0
+        uses: lukeckprobierts/hemmingway-bench-action@v1.0.1
         with:
           base-url: https://cloud.hemmingway.io/v1
           api-key: ${{ secrets.HEMMINGWAY_API_KEY }}
